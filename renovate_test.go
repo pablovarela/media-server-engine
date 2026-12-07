@@ -97,6 +97,16 @@ func updatesTheImagesIn(file string, of func(engine, template renovateConfig) re
 	}
 }
 
+func mergesOnlyTemplateImagesAndGoModules(t *testing.T, engine, _ renovateConfig) {
+	for _, rule := range engine.PackageRules {
+		if rule["automerge"] == true {
+			templateImages := assert.ObjectsAreEqual([]any{"config-template/**"}, rule["matchFileNames"])
+			goModules := assert.ObjectsAreEqual([]any{"gomod"}, rule["matchManagers"])
+			assert.True(t, templateImages || goModules, "unexpected automerge rule %v", rule)
+		}
+	}
+}
+
 func TestTheRenovateConfigs(t *testing.T) {
 	tests := map[string]struct {
 		Then func(t *testing.T, engine, template renovateConfig)
@@ -161,14 +171,17 @@ func TestTheRenovateConfigs(t *testing.T) {
 				}
 			},
 		},
-		"the engine's merges nothing else itself": {
+		"the engine's merges minor, patch and digest Go module updates itself, never majors": {
 			Then: func(t *testing.T, engine, _ renovateConfig) {
-				for _, rule := range engine.PackageRules {
-					if rule["automerge"] == true {
-						assert.Equal(t, []any{"config-template/**"}, rule["matchFileNames"])
-					}
-				}
+				assert.Contains(t, engine.PackageRules, map[string]any{
+					"matchManagers":    []any{"gomod"},
+					"matchUpdateTypes": []any{"minor", "patch", "digest"},
+					"automerge":        true, "automergeType": "pr", "platformAutomerge": false, "automergeStrategy": "squash",
+				})
 			},
+		},
+		"the engine's merges nothing else itself": {
+			Then: mergesOnlyTemplateImagesAndGoModules,
 		},
 		"no waiting period": {
 			Then: func(t *testing.T, engine, template renovateConfig) {
