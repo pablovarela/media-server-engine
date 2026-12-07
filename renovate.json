@@ -60,6 +60,20 @@
       "automergeStrategy": "squash"
     },
     {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false,
+      "automergeStrategy": "squash"
+    },
+    {
       "matchFileNames": [
         "internal/restic/release.env",
         ".github/workflows/test.yml"
