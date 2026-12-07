@@ -35,3 +35,12 @@ setup() {
   [ -n "$check" ]
   [ "$check" -lt "$tag" ]
 }
+
+@test "a hold fails the run, so its owner hears about it" {
+  grep -qF '"hold:"*)' "$WORKFLOW"
+  [ "$(sed -n '/"hold:"\*)/,/;;/p' "$WORKFLOW" | grep -c 'exit 1')" -eq 1 ]
+}
+
+@test "main's CI not passing fails the run" {
+  [ "$(sed -n '/if \[ "$ci" != "completed success" \]; then/,/fi/p' "$WORKFLOW" | grep -c 'exit 1')" -eq 1 ]
+}

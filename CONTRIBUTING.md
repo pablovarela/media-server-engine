@@ -27,7 +27,7 @@
 
 ## Renovate
 
-Renovate opens pull requests for the template's images (grouped weekly), the workflow's actions, shellcheck, restic and the Go modules (the engine's and `tools/go.mod`, tidied after each update). Minor, patch and digest updates to the template's images and the Go modules merge themselves once CI passes; merge the rest like any other pull request. Dependabot security updates are also on in the repository settings, and their pull requests are merged the same way.
+Renovate opens pull requests for the template's images (grouped weekly), the workflow's actions, shellcheck, restic and the Go modules (the engine's and `tools/go.mod`, tidied after each update). Minor, patch and digest updates to the template's images and the Go modules merge themselves once CI passes; merge the rest like any other pull request. Renovate also opens the security updates, from the repository's Dependabot alerts; Dependabot's own security update pull requests are off in the repository settings, so each fix has one pull request.
 
 `mse` pins its restic in `internal/restic/release.env`. Renovate bumps `RESTIC_VERSION`; the pull request fails `tool-pins` until the four `RESTIC_SHA256_<os>_<arch>` lines are copied from the release's `SHA256SUMS`.
 
@@ -41,4 +41,4 @@ Releases are tags on `main`, `vMAJOR.MINOR.PATCH`. The major version is also the
 
 An installation picks up the release with `mse update`, which takes the newest release of its major version.
 
-Every Monday at 06:00 UTC the `weekly-release` workflow releases a patch version when everything merged since the last release is a Renovate or Dependabot update or a change to Markdown files only, and main's `test` workflow passed on it. Its notes list the updates by kind. Anything else since the last release, such as a feature or a fix, holds it: the run's summary lists those commits, and they are released by hand with a tag as above. Run it on command from the Actions tab or with `gh workflow run weekly-release.yml`; `-f dry_run=true` reports what it would release without releasing.
+Every Monday at 06:00 UTC the `weekly-release` workflow releases a patch version when everything merged since the last release is a Renovate or Dependabot update or a change to Markdown files only, and main's `test` workflow passed on it. Its notes list the updates by kind. Anything else since the last release, such as a feature or a fix, holds it: the run fails, so GitHub emails the owner, its summary lists those commits, and they are released by hand with a tag as above. The run also fails when main's `test` workflow did not pass on the commit it would release. Run it on command from the Actions tab or with `gh workflow run weekly-release.yml`; `-f dry_run=true` reports what it would release without releasing.
