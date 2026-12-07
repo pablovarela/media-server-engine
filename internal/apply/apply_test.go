@@ -18,6 +18,8 @@ import (
 var (
 	errRegistryLimit   = errors.New("toomanyrequests: You have reached your pull rate limit")
 	errRegistryTimeout = errors.New(`error response from daemon: Get "https://lscr.io/v2/": context deadline exceeded (Client.Timeout exceeded while awaiting headers)`)
+	errLscrLimit       = errors.New("error from registry: retry-after: 725.507µs, allowed: 44000/minute")
+	errLscrBlobTimeout = errors.New(`failed to copy: httpReadSeeker: failed open: failed to do request: Get "https://lscr.io/v2/linuxserver/jellyfin/blobs/sha256:28bb": net/http: timeout awaiting response headers`)
 )
 
 type Given struct {
@@ -70,8 +72,16 @@ func TestRun(t *testing.T) {
 				slept: []time.Duration{30 * time.Second, 60 * time.Second, 90 * time.Second},
 			},
 		},
+		"lscr.io limiting requests, then pulled": {
+			Given: Given{pulls: []error{errLscrLimit, nil}},
+			Then:  Then{reattach: true, reloaded: true, pruned: true, slept: []time.Duration{30 * time.Second}},
+		},
 		"a registry timing out, then pulled": {
 			Given: Given{pulls: []error{errRegistryTimeout, nil}},
+			Then:  Then{reattach: true, reloaded: true, pruned: true, slept: []time.Duration{30 * time.Second}},
+		},
+		"lscr.io not answering a blob request, then pulled": {
+			Given: Given{pulls: []error{errLscrBlobTimeout, nil}},
 			Then:  Then{reattach: true, reloaded: true, pruned: true, slept: []time.Duration{30 * time.Second}},
 		},
 		"a registry timing out every time restarts nothing": {

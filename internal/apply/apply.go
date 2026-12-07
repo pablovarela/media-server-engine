@@ -25,11 +25,11 @@ type registryTrouble struct {
 
 var registryTroubles = []registryTrouble{
 	{
-		signs:        []string{"toomanyrequests", "Too Many Requests"},
+		signs:        []string{"toomanyrequests", "Too Many Requests", "retry-after:"},
 		retryMessage: "A registry is limiting requests", gaveUp: errors.New("a registry kept refusing pulls as too many requests; try again later"),
 	},
 	{
-		signs:          []string{"context deadline exceeded", "i/o timeout", "TLS handshake timeout", "connection reset by peer"},
+		signs:          []string{"context deadline exceeded", "i/o timeout", "TLS handshake timeout", "connection reset by peer", "timeout awaiting response headers"},
 		namesARegistry: true,
 		retryMessage:   "A registry isn't answering", gaveUp: errors.New("a registry kept timing out; try again later"),
 	},
