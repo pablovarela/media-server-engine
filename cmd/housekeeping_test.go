@@ -28,7 +28,7 @@ func TestRemoveExecutableDownloadsWithoutKeys(t *testing.T) {
 	code := run(context.Background(), root, []string{"clean-downloads"})
 
 	assert.Equal(t, 0, code)
-	assert.Equal(t, "sonarr: queue not reachable, skipped\nradarr: queue not reachable, skipped\n", stdout.String())
+	assert.Equal(t, "could not read the installation's secrets, no queue checked\n", stdout.String())
 	assert.NotContains(t, stderr.String(), "ping key", "a job that runs every 15 minutes doesn't warn about a missing ping key")
 	run, recorded, err := runs.Read(filepath.Join(home, ".local", "state", "mse", "gorgon", "runs"), "clean-downloads")
 	require.NoError(t, err)
@@ -40,7 +40,8 @@ func TestRemoveExecutableDownloadsWithoutKeys(t *testing.T) {
 func TestCleanDownloadsStillCleansWhenItsRunCannotBeRecorded(t *testing.T) {
 	getenv, home := xdgHome(t, map[string]string{"gorgon": "INSTALLATION_NAME=gorgon\n"})
 	state := filepath.Join(home, ".local", "state", "mse", "gorgon")
-	require.NoError(t, os.MkdirAll(state, 0o755))
+	require.NoError(t, os.MkdirAll(filepath.Join(state, ".secrets"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "apps.env"), nil, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(state, "runs"), nil, 0o644))
 	root := NewRootCommand(Dependencies{Environment: getenv, Home: home, Update: newMockUpdater(t), Host: thisHost})
 	var stdout, stderr bytes.Buffer
@@ -50,7 +51,7 @@ func TestCleanDownloadsStillCleansWhenItsRunCannotBeRecorded(t *testing.T) {
 	code := run(context.Background(), root, []string{"clean-downloads"})
 
 	assert.Equal(t, 0, code)
-	assert.Contains(t, stdout.String(), "sonarr: queue not reachable, skipped\n")
+	assert.Contains(t, stdout.String(), "sonarr: no API key in the installation's secrets, skipped\n")
 	assert.Contains(t, stderr.String(), "could not record the clean-downloads run for mse status")
 }
 
@@ -72,9 +73,8 @@ func TestCleanDownloadsReportsItsRunToHealthchecks(t *testing.T) {
 			state := filepath.Join(home, ".local", "state", "mse", "gorgon")
 			require.NoError(t, os.MkdirAll(filepath.Join(state, ".secrets"), 0o700))
 			require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "healthchecks.env"), []byte("HEALTHCHECKS_PING_KEY=ping-key\n"), 0o600))
-			sonarr := filepath.Join(home, ".local", "share", "mse", "gorgon", "volumes", "sonarr", "data")
-			require.NoError(t, os.MkdirAll(sonarr, 0o755))
-			require.NoError(t, os.WriteFile(filepath.Join(sonarr, "config.xml"), []byte("<Config><ApiKey>sonarr-key</ApiKey></Config>"), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "apps.env"), []byte("SONARR_API_KEY=sonarr-key\n"), 0o600))
+			require.NoError(t, os.MkdirAll(filepath.Join(home, ".local", "share", "mse", "gorgon"), 0o755))
 			require.NoError(t, os.WriteFile(filepath.Join(home, ".local", "share", "mse", "gorgon", ".backup-main"), nil, 0o644))
 			var pings []string
 			client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
@@ -114,6 +114,7 @@ func TestCleanDownloadsStillReportsWhenStoppedMidRun(t *testing.T) {
 	state := filepath.Join(home, ".local", "state", "mse", "gorgon")
 	require.NoError(t, os.MkdirAll(filepath.Join(state, ".secrets"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "healthchecks.env"), []byte("HEALTHCHECKS_PING_KEY=ping-key\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "apps.env"), nil, 0o600))
 	require.NoError(t, os.MkdirAll(filepath.Join(home, ".local", "share", "mse", "gorgon"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(home, ".local", "share", "mse", "gorgon", ".backup-main"), nil, 0o644))
 	ctx, stop := context.WithCancel(context.Background())

@@ -10,28 +10,30 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/pablovarela/media-server-engine/internal/installation"
 	"github.com/pablovarela/media-server-engine/internal/paint"
+	"github.com/pablovarela/media-server-engine/internal/secrets"
 )
 
-const flag = "Found executable file"
+const (
+	flag  = "Found executable file"
+	noKey = "no API key in the installation's secrets, skipped"
+)
 
 var (
 	ErrNotAllRemoved = errors.New("some flagged downloads could not be removed")
 	ErrNotRead       = errors.New("a queue could not be read")
-	apiKey           = regexp.MustCompile(`<ApiKey>(.*)</ApiKey>`)
 	apps             = []struct {
 		name, title string
 		port        int
-		config      string
+		key         string
 		missing     string
 		search      map[string]any
 	}{
-		{"sonarr", "Sonarr", 8989, "volumes/sonarr/data/config.xml", "episodes", map[string]any{"name": "MissingEpisodeSearch", "monitored": true}},
-		{"radarr", "Radarr", 7878, "volumes/radarr/config/config.xml", "movies", map[string]any{"name": "MissingMoviesSearch"}},
+		{"sonarr", "Sonarr", 8989, "SONARR_API_KEY", "episodes", map[string]any{"name": "MissingEpisodeSearch", "monitored": true}},
+		{"radarr", "Radarr", 7878, "RADARR_API_KEY", "movies", map[string]any{"name": "MissingMoviesSearch"}},
 	}
 )
 
@@ -45,13 +47,22 @@ type record struct {
 }
 
 func Clean(ctx context.Context, client *http.Client, i *installation.Installation, pageSize int, out, errOut io.Writer) error {
+	keys, err := installedKeys(i)
+	if err != nil {
+		_, _ = fmt.Fprintln(out, "could not read the installation's secrets, no queue checked")
+		return ErrNotRead
+	}
 	allRemoved, allRead := true, true
 	for _, app := range apps {
-		q := queue{client: client, base: fmt.Sprintf("http://localhost:%d/api/v3/queue", app.port), title: app.title, key: keyIn(filepath.Join(i.Data, app.config))}
+		q := queue{client: client, base: fmt.Sprintf("http://localhost:%d/api/v3/queue", app.port), title: app.title, key: keys[app.key]}
+		if q.key == "" {
+			_, _ = fmt.Fprintf(out, "%s: %s\n", app.name, noKey)
+			continue
+		}
 		found, total, err := q.flagged(ctx, pageSize)
-		if q.key == "" || err != nil {
+		if err != nil {
 			_, _ = fmt.Fprintf(out, "%s: queue not reachable, skipped\n", app.name)
-			allRead = allRead && q.key == ""
+			allRead = false
 			continue
 		}
 		downloads := oncePerDownload(found)
@@ -104,15 +115,12 @@ func checked(total, flagged int) string {
 	return fmt.Sprintf("checked %d queued %s, %d flagged as executable", total, items, flagged)
 }
 
-func keyIn(path string) string {
-	text, err := os.ReadFile(path) //nolint:gosec // reads the app's own config in the installation's data
+func installedKeys(i *installation.Installation) (map[string]string, error) {
+	text, err := os.ReadFile(filepath.Join(i.State, ".secrets", "apps.env")) //nolint:gosec // the installation's decrypted secrets
 	if err != nil {
-		return ""
+		return nil, fmt.Errorf("could not read the installation's secrets: %w", err)
 	}
-	if found := apiKey.FindSubmatch(text); found != nil {
-		return string(found[1])
-	}
-	return ""
+	return secrets.Dotenv(text), nil
 }
 
 type queue struct {
@@ -123,9 +131,6 @@ type queue struct {
 }
 
 func (q queue) flagged(ctx context.Context, pageSize int) ([]record, int, error) {
-	if q.key == "" {
-		return nil, 0, nil
-	}
 	var found []record
 	for page := 1; ; page++ {
 		var listed struct {

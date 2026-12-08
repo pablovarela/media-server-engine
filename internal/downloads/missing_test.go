@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/pablovarela/media-server-engine/internal/installation"
 )
 
 type command struct {
@@ -31,7 +33,7 @@ func commanding(t *testing.T, commands ...command) *http.Client {
 		next++
 		assert.Equal(t, http.MethodPost, r.Method)
 		assert.Equal(t, want.url, r.URL.String())
-		assert.NotEmpty(t, r.Header.Get("X-Api-Key"))
+		assert.Equal(t, keyServedOn[r.URL.Host], r.Header.Get("X-Api-Key"))
 		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 		body, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
@@ -65,7 +67,7 @@ func TestSearchMissing(t *testing.T) {
 		},
 		"an app without a key is skipped": {
 			Given: Given{commands: []command{sonarr}},
-			Then:  Then{out: "sonarr: searching for missing episodes\nradarr: not set up, skipped\n"},
+			Then:  Then{out: "sonarr: searching for missing episodes\nradarr: no API key in the installation's secrets, skipped\n"},
 		},
 		"an app still starting is asked again": {
 			Given: Given{radarr: true, commands: []command{{url: sonarr.url, body: sonarr.body}, {url: sonarr.url, body: sonarr.body, status: http.StatusServiceUnavailable}, sonarr, radarr}},
@@ -109,4 +111,13 @@ func repeat(c command, n int) []command {
 		commands[i] = c
 	}
 	return commands
+}
+
+func TestSearchMissingWithoutTheInstallationsSecrets(t *testing.T) {
+	var out bytes.Buffer
+
+	err := SearchMissing(context.Background(), commanding(t), &installation.Installation{Data: t.TempDir(), State: t.TempDir()}, &out, nil)
+
+	assert.ErrorContains(t, err, "could not read the installation's secrets")
+	assert.Empty(t, out.String())
 }

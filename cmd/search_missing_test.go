@@ -55,10 +55,8 @@ func TestSearchMissing(t *testing.T) {
 			require.NoError(t, os.MkdirAll(filepath.Join(state, ".secrets"), 0o700))
 			require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "healthchecks.env"), []byte("HEALTHCHECKS_PING_KEY=ping-key\n"), 0o600))
 			data := filepath.Join(home, ".local", "share", "mse", "home")
-			for app, config := range map[string]string{"sonarr": "volumes/sonarr/data/config.xml", "radarr": "volumes/radarr/config/config.xml"} {
-				require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(data, config)), 0o755))
-				require.NoError(t, os.WriteFile(filepath.Join(data, config), []byte("<Config><ApiKey>"+app+"-key</ApiKey></Config>"), 0o644))
-			}
+			require.NoError(t, os.MkdirAll(data, 0o755))
+			require.NoError(t, os.WriteFile(filepath.Join(state, ".secrets", "apps.env"), []byte("SONARR_API_KEY=sonarr-key\nRADARR_API_KEY=radarr-key\n"), 0o600))
 			require.NoError(t, os.WriteFile(filepath.Join(data, ".backup-main"), nil, 0o644))
 			if tt.Given.restorePending {
 				require.NoError(t, os.WriteFile(filepath.Join(data, ".media-restore-pending"), nil, 0o644))
