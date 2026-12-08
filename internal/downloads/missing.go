@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path/filepath"
 	"time"
 
 	"github.com/pablovarela/media-server-engine/internal/installation"
@@ -18,11 +17,15 @@ const (
 )
 
 func SearchMissing(ctx context.Context, client *http.Client, i *installation.Installation, out io.Writer, pause func(context.Context, time.Duration) error) error {
+	keys, err := installedKeys(i)
+	if err != nil {
+		return err
+	}
 	var failures []error
 	for _, app := range apps {
-		q := queue{client: client, base: fmt.Sprintf("http://localhost:%d/api/v3/command", app.port), title: app.title, key: keyIn(filepath.Join(i.Data, app.config))}
+		q := queue{client: client, base: fmt.Sprintf("http://localhost:%d/api/v3/command", app.port), title: app.title, key: keys[app.key]}
 		if q.key == "" {
-			_, _ = fmt.Fprintf(out, "%s: not set up, skipped\n", app.name)
+			_, _ = fmt.Fprintf(out, "%s: %s\n", app.name, noKey)
 			continue
 		}
 		if err := q.startOnceAnswering(ctx, app.search, pause); err != nil {

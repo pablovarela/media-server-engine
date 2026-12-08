@@ -136,7 +136,7 @@ func (d Dependencies) wiringFor(cmd *cobra.Command, i *installation.Installation
 	if err != nil {
 		return nil, err
 	}
-	appSecrets := secrets.Dotenv(readSecretsFile(i, "apps.env"))
+	appSecrets, _ := secrets.Installed(i, "apps.env")
 	return &wiring.Wiring{
 		Env: wiring.Env{
 			Settings: i.Settings, Secrets: appSecrets, Config: i.Config, Data: i.Data,
@@ -147,11 +147,6 @@ func (d Dependencies) wiringFor(cmd *cobra.Command, i *installation.Installation
 		Now:    d.Now,
 		Warn:   func(line string) { r.Warn(paint.Stderr.Warning(line)) },
 	}, nil
-}
-
-func readSecretsFile(i *installation.Installation, name string) []byte {
-	content, _ := os.ReadFile(filepath.Join(i.State, ".secrets", name)) //nolint:gosec // the installation's decrypted secrets
-	return content
 }
 
 func (d Dependencies) wiredProject(cmd *cobra.Command, o opened) (*types.Project, error) {

@@ -53,8 +53,20 @@ type sources struct {
 	healthchecks []byte
 }
 
+func Dir(i *installation.Installation) string {
+	return filepath.Join(i.State, ".secrets")
+}
+
+func Installed(i *installation.Installation, name string) (map[string]string, error) {
+	text, err := os.ReadFile(filepath.Join(Dir(i), name)) //nolint:gosec // the installation's decrypted secrets
+	if err != nil {
+		return nil, err
+	}
+	return Dotenv(text), nil
+}
+
 func WriteAll(i *installation.Installation, decrypt Decrypter, randomKey func() (string, error)) error {
-	dir := filepath.Join(i.State, ".secrets")
+	dir := Dir(i)
 	for _, d := range []string{dir, filepath.Join(dir, "configarr")} {
 		if err := privateDirectory(d); err != nil {
 			return err

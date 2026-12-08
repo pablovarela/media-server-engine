@@ -20,11 +20,12 @@ func readFile(path string) []byte {
 }
 
 func HealthchecksKey(i *installation.Installation) string {
-	return secrets.Dotenv(readFile(filepath.Join(i.State, ".secrets", "healthchecks.env")))["HEALTHCHECKS_API_KEY"]
+	keys, _ := secrets.Installed(i, "healthchecks.env")
+	return keys["HEALTHCHECKS_API_KEY"]
 }
 
 func Env(i *installation.Installation) string {
-	apps := secrets.Dotenv(readFile(filepath.Join(i.State, ".secrets", "apps.env")))
+	apps, _ := secrets.Installed(i, "apps.env")
 	wiring := func(name string) string {
 		return strings.TrimSpace(string(readFile(filepath.Join(i.Data, "volumes", ".wiring", name))))
 	}
@@ -67,7 +68,7 @@ func bazarrKey(i *installation.Installation) string {
 }
 
 func WriteEnv(i *installation.Installation, text string) (bool, error) {
-	path := filepath.Join(i.State, ".secrets", "homepage.env")
+	path := filepath.Join(secrets.Dir(i), "homepage.env")
 	changed, err := files.WriteIfChanged(path, []byte(text), 0o600)
 	if err != nil {
 		return false, err
