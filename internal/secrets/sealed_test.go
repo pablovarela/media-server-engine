@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"filippo.io/age"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -84,4 +85,21 @@ func TestSealedKeysOfValuesAddedByHand(t *testing.T) {
 			assert.Equal(t, tt.keys, keys)
 		})
 	}
+}
+
+func TestSealedKeysShortensAPostQuantumRecipientInTheError(t *testing.T) {
+	identity, err := age.GenerateHybridIdentity()
+	require.NoError(t, err)
+	hybrid := identity.Recipient().String()
+	config, sopsConfig := sealedConfig(t, testRecipient)
+	path := filepath.Join(config, "secrets", "backup.sops.env")
+	_, encryptWith := sealedConfig(t, hybrid)
+	text, err := SopsEncrypter(t.TempDir(), encryptWith)(path, []byte("RESTIC_PASSWORD=p\n"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, text, 0o644))
+
+	_, err = SealedKeys(sopsConfig, path)
+
+	shortened := hybrid[:16] + "…" + hybrid[len(hybrid)-8:]
+	assert.EqualError(t, err, "secrets/backup.sops.env is encrypted for "+shortened+", not for "+testRecipient+" as .sops.yaml says")
 }
