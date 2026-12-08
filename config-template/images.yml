@@ -18,7 +18,7 @@ services:
   portainer:
     image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
   configarr:
-    image: ghcr.io/raydak-labs/configarr:1.39.1-alpine3.22@sha256:493dd93acaa968b1db3d7ecbcf083253905f823eadff69897428ff7b4dfd4261
+    image: ghcr.io/raydak-labs/configarr:1.41.1-alpine3.22@sha256:355e5c7f629875f7ef8d6a4f9e0dc3d8b380c75bb727aa961b9bdd640d843d2e
   seerr:
     image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
   maintainerr:
