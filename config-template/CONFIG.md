@@ -57,7 +57,7 @@ The files in `secrets/` are encrypted with SOPS for the key in `.sops.yaml`. Ope
 sops secrets/vpn.sops.env
 ```
 
-SOPS decrypts it into your editor and encrypts it again when you save. It needs this installation's secrets key, which it reads from `~/.config/sops/age/keys.txt` (or the file in `SOPS_AGE_KEY_FILE`). Never save a decrypted copy inside this repository.
+SOPS decrypts it into your editor and encrypts it again when you save. It needs SOPS 3.12 or newer, the first to read the post-quantum age keys (`AGE-SECRET-KEY-PQ-1…`) `mse setup` makes for a new installation, and this installation's secrets key, which it reads from `~/.config/sops/age/keys.txt` (or the file in `SOPS_AGE_KEY_FILE`). Never save a decrypted copy inside this repository.
 
 | File | Keys |
 |---|---|

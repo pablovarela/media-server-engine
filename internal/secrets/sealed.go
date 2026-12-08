@@ -29,7 +29,7 @@ func SealedKeys(sopsConfig, path string) (map[string]bool, error) {
 	}
 	have, want := recipients(tree.Metadata.KeyGroups), recipients(rule.KeyGroups)
 	if !slices.Equal(have, want) {
-		return nil, fmt.Errorf("%s is encrypted for %s, not for %s as .sops.yaml says", shown, strings.Join(have, ", "), strings.Join(want, ", "))
+		return nil, fmt.Errorf("%s is encrypted for %s, not for %s as .sops.yaml says", shown, strings.Join(shortened(have), ", "), strings.Join(shortened(want), ", "))
 	}
 	held := map[string]bool{}
 	for _, item := range tree.Branches[0] {
@@ -44,6 +44,19 @@ func SealedKeys(sopsConfig, path string) (map[string]bool, error) {
 		held[name] = value != ""
 	}
 	return held, nil
+}
+
+const postQuantumRecipientPrefix = "age1pq1"
+
+func shortened(recipients []string) []string {
+	shown := make([]string, len(recipients))
+	for i, r := range recipients {
+		if strings.HasPrefix(r, postQuantumRecipientPrefix) {
+			r = r[:16] + "…" + r[len(r)-8:]
+		}
+		shown[i] = r
+	}
+	return shown
 }
 
 func recipients(groups []sops.KeyGroup) []string {

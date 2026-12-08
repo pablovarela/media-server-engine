@@ -65,7 +65,7 @@ func parseKey(secret string) (create.Key, error) {
 
 func secretLine(pasted string) string {
 	for _, word := range strings.Fields(pasted) {
-		if strings.HasPrefix(word, "AGE-SECRET-KEY-") {
+		if word = strings.ToUpper(word); strings.HasPrefix(word, "AGE-SECRET-KEY-") {
 			return word
 		}
 	}

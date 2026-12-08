@@ -116,6 +116,31 @@ func TestMatchKeyAcceptsThePostQuantumKeyAnInstallationWasCreatedWith(t *testing
 	assert.Equal(t, key, matched)
 }
 
+func TestMatchKeyAcceptsAKeyPastedInLowerCase(t *testing.T) {
+	key, err := MatchKey(strings.ToLower(testSecret(t)), configWithSecrets(t))
+
+	require.NoError(t, err)
+	assert.Equal(t, testSecret(t), key.Secret)
+}
+
+func TestMatchKeyAcceptsAPostQuantumKeyPastedInLowerCase(t *testing.T) {
+	key, err := create.NewKey()
+	require.NoError(t, err)
+	config := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(config, "secrets"), 0o755))
+	rules := filepath.Join(t.TempDir(), ".sops.yaml")
+	require.NoError(t, os.WriteFile(rules, []byte("creation_rules:\n  - path_regex: \\.sops\\.env$\n    age: "+key.Public+"\n"), 0o644))
+	path := filepath.Join(config, "secrets", "apps.sops.env")
+	sealed, err := secrets.SopsEncrypter(t.TempDir(), rules)(path, []byte("RADARR_API_KEY=x\n"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, sealed, 0o644))
+
+	matched, err := MatchKey(strings.ToLower(key.Secret), config)
+
+	require.NoError(t, err)
+	assert.Equal(t, key, matched)
+}
+
 func TestMatchKeyNeedsAKeyThatOpensEverySecretFile(t *testing.T) {
 	config := configWithSecrets(t)
 	other, err := create.NewKey()

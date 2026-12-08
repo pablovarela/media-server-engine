@@ -80,7 +80,7 @@ It refuses, before writing anything, when the name isn't valid (lowercase letter
 
 It asks first: "There's no media-server-config-<name> under <owner>. Create a new installation called <name>?" No answer, or no, creates nothing. Then:
 
-1. **Secrets key:** a new age key, added to `~/.config/sops/age/keys.txt` (or `SOPS_AGE_KEY_FILE`; it refuses while `SOPS_AGE_KEY` or `SOPS_AGE_KEY_CMD` is set). It is shown once, on the terminal only: save it. The name and the key rebuild the installation anywhere.
+1. **Secrets key:** a new post-quantum age key (`AGE-SECRET-KEY-PQ-1…`; opening the secrets by hand needs SOPS 3.12 or newer), added to `~/.config/sops/age/keys.txt` (or `SOPS_AGE_KEY_FILE`; it refuses while `SOPS_AGE_KEY` or `SOPS_AGE_KEY_CMD` is set). It is shown once, on the terminal only: save it. The name and the key rebuild the installation anywhere.
 2. **Config:** written from the template into `~/.config/mse/<name>`, then every configure section is asked in turn.
 3. **Repository:** a commit, the new private repository and a push.
 4. **Main:** it creates the backup repository and backs up the still-empty data folder, as `mse backup --apps --take-over` does, so the repository records this machine as the main.
