@@ -13,7 +13,7 @@ import (
 	"github.com/docker/cli/cli/flags"
 	"github.com/moby/moby/api/types/image"
 	"github.com/moby/moby/client"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/pablovarela/media-server-engine/internal/installation"
 	"github.com/pablovarela/media-server-engine/internal/report"
