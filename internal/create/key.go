@@ -17,7 +17,7 @@ type Undo func() error
 type Key struct{ Public, Secret string }
 
 func NewKey() (Key, error) {
-	identity, err := age.GenerateX25519Identity()
+	identity, err := age.GenerateHybridIdentity()
 	if err != nil {
 		return Key{}, err
 	}

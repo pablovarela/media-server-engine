@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"filippo.io/age"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,6 +29,27 @@ func useTestKey(t *testing.T) {
 		unset(t, variable)
 	}
 	t.Setenv("SOPS_AGE_KEY_FILE", key)
+}
+
+func TestSopsEncrypterWritesWhatSopsDecryptsWithAPostQuantumKey(t *testing.T) {
+	identity, err := age.GenerateHybridIdentity()
+	require.NoError(t, err)
+	key := filepath.Join(t.TempDir(), "keys.txt")
+	require.NoError(t, os.WriteFile(key, []byte(identity.String()+"\n"), 0o600))
+	for _, variable := range []string{"SOPS_AGE_KEY", "SOPS_AGE_KEY_CMD", "SOPS_AGE_SSH_PRIVATE_KEY_FILE"} {
+		unset(t, variable)
+	}
+	t.Setenv("SOPS_AGE_KEY_FILE", key)
+	config := sopsConfigFor(t, identity.Recipient().String())
+	path := filepath.Join(config, "secrets", "vpn.sops.env")
+
+	encrypted, err := SopsEncrypter(t.TempDir(), filepath.Join(config, ".sops.yaml"))(path, []byte("OPENVPN_PASSWORD=s3cret\n"))
+
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, encrypted, 0o644))
+	decrypted, err := Sops(t.TempDir())(path)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"OPENVPN_PASSWORD": "s3cret"}, Dotenv(decrypted))
 }
 
 func TestSopsEncrypterWritesWhatSopsDecrypts(t *testing.T) {
