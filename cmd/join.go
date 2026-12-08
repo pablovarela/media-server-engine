@@ -79,7 +79,7 @@ func (j *joining) AddKey(ctx context.Context) (create.Undo, error) {
 		return nil, err
 	}
 	matched := map[string]create.Key{}
-	pasted, err := j.d.Prompter(ctx).Secret(j.name+"'s secrets key", "Paste it from your password manager (the line starting AGE-SECRET-KEY-1).", func(pasted string) error {
+	pasted, err := j.d.Prompter(ctx).Secret(j.name+"'s secrets key", "Paste it from your password manager (the line starting AGE-SECRET-KEY-).", func(pasted string) error {
 		key, err := join.MatchKey(pasted, j.config)
 		if err == nil {
 			matched[pasted] = key

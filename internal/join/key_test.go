@@ -62,8 +62,8 @@ func TestMatchKey(t *testing.T) {
 		"the installation's key": {pasted: testSecret(t)},
 		"with spaces":            {pasted: "  " + testSecret(t) + " \n"},
 		"another key":            {pasted: other.Secret, err: "that key isn't one of this installation's keys"},
-		"not a key":              {pasted: "hunter2", err: "that isn't an age secret key; it starts with AGE-SECRET-KEY-1"},
-		"empty":                  {pasted: "", err: "that isn't an age secret key; it starts with AGE-SECRET-KEY-1"},
+		"not a key":              {pasted: "hunter2", err: "that isn't an age secret key; it starts with AGE-SECRET-KEY-"},
+		"empty":                  {pasted: "", err: "that isn't an age secret key; it starts with AGE-SECRET-KEY-"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -96,6 +96,24 @@ func TestMatchKeyFindsTheSecretInABlockPastedAsOneLine(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, testSecret(t), key.Secret)
+}
+
+func TestMatchKeyAcceptsThePostQuantumKeyAnInstallationWasCreatedWith(t *testing.T) {
+	key, err := create.NewKey()
+	require.NoError(t, err)
+	config := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(config, "secrets"), 0o755))
+	rules := filepath.Join(t.TempDir(), ".sops.yaml")
+	require.NoError(t, os.WriteFile(rules, []byte("creation_rules:\n  - path_regex: \\.sops\\.env$\n    age: "+key.Public+"\n"), 0o644))
+	path := filepath.Join(config, "secrets", "apps.sops.env")
+	sealed, err := secrets.SopsEncrypter(t.TempDir(), rules)(path, []byte("RADARR_API_KEY=x\n"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, sealed, 0o644))
+
+	matched, err := MatchKey("# public key: "+key.Public+"\n"+key.Secret+"\n", config)
+
+	require.NoError(t, err)
+	assert.Equal(t, key, matched)
 }
 
 func TestMatchKeyNeedsAKeyThatOpensEverySecretFile(t *testing.T) {

@@ -15,11 +15,11 @@ import (
 
 var today = time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 
-func TestNewKeyIsAnAgeIdentity(t *testing.T) {
+func TestNewKeyIsAPostQuantumAgeIdentity(t *testing.T) {
 	key, err := NewKey()
 
 	require.NoError(t, err)
-	identity, err := age.ParseX25519Identity(key.Secret)
+	identity, err := age.ParseHybridIdentity(key.Secret)
 	require.NoError(t, err)
 	assert.Equal(t, identity.Recipient().String(), key.Public)
 }

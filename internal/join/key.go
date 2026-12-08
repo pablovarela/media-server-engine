@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	errNotAKey      = errors.New("that isn't an age secret key; it starts with AGE-SECRET-KEY-1")
+	errNotAKey      = errors.New("that isn't an age secret key; it starts with AGE-SECRET-KEY-")
 	errNotTheirKey  = errors.New("that key isn't one of this installation's keys")
 	errNoRecipients = errors.New("the config has no encrypted secrets to check the key against")
 )
@@ -23,11 +23,11 @@ var (
 const recipientKey = "__map_recipient="
 
 func MatchKey(pasted, config string) (create.Key, error) {
-	identity, err := age.ParseX25519Identity(secretLine(pasted))
+	key, err := parseKey(secretLine(pasted))
 	if err != nil {
 		return create.Key{}, errNotAKey
 	}
-	public := identity.Recipient().String()
+	public := key.Public
 	byFile, err := recipientsByFile(config)
 	if err != nil {
 		return create.Key{}, err
@@ -45,7 +45,22 @@ func MatchKey(pasted, config string) (create.Key, error) {
 		slices.Sort(missing)
 		return create.Key{}, fmt.Errorf("that key opens only some of this installation's secret files (not %s)", strings.Join(missing, ", "))
 	}
-	return create.Key{Public: public, Secret: identity.String()}, nil
+	return key, nil
+}
+
+func parseKey(secret string) (create.Key, error) {
+	if strings.HasPrefix(secret, "AGE-SECRET-KEY-PQ-1") {
+		identity, err := age.ParseHybridIdentity(secret)
+		if err != nil {
+			return create.Key{}, err
+		}
+		return create.Key{Public: identity.Recipient().String(), Secret: identity.String()}, nil
+	}
+	identity, err := age.ParseX25519Identity(secret)
+	if err != nil {
+		return create.Key{}, err
+	}
+	return create.Key{Public: identity.Recipient().String(), Secret: identity.String()}, nil
 }
 
 func secretLine(pasted string) string {
