@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/pablovarela/media-server-engine/internal/installation"
@@ -116,11 +114,11 @@ func checked(total, flagged int) string {
 }
 
 func installedKeys(i *installation.Installation) (map[string]string, error) {
-	text, err := os.ReadFile(filepath.Join(i.State, ".secrets", "apps.env")) //nolint:gosec // the installation's decrypted secrets
+	keys, err := secrets.Installed(i, "apps.env")
 	if err != nil {
 		return nil, fmt.Errorf("could not read the installation's secrets: %w", err)
 	}
-	return secrets.Dotenv(text), nil
+	return keys, nil
 }
 
 type queue struct {

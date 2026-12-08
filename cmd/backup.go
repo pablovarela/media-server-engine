@@ -366,7 +366,8 @@ func (d Dependencies) shortHost() string {
 }
 
 func healthchecksKey(i *installation.Installation, name string) string {
-	return secrets.Dotenv(readSecretsFile(i, "healthchecks.env"))[name]
+	keys, _ := secrets.Installed(i, "healthchecks.env")
+	return keys[name]
 }
 
 func tempDir(getenv func(string) string) string {

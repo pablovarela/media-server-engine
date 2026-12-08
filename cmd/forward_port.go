@@ -148,7 +148,8 @@ func wiringState(i *installation.Installation) wiring.State {
 }
 
 func (d Dependencies) deluge(i *installation.Installation) (*portforward.Deluge, error) {
-	password := secrets.Dotenv(readSecretsFile(i, "apps.env"))["DELUGE_WEB_PASSWORD"]
+	apps, _ := secrets.Installed(i, "apps.env")
+	password := apps["DELUGE_WEB_PASSWORD"]
 	if password == "" {
 		return nil, errors.New("DELUGE_WEB_PASSWORD is not in the app secrets")
 	}

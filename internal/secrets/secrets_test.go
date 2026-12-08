@@ -230,3 +230,23 @@ func TestWriteAllRefusesPortForwardingWithAnotherProvider(t *testing.T) {
 
 	assert.EqualError(t, err, "VPN_PORT_FORWARDING: port forwarding works with protonvpn only, and the VPN provider is mullvad")
 }
+
+func TestInstalledReadsWhatWriteAllWrote(t *testing.T) {
+	i := &installation.Installation{Config: t.TempDir(), State: t.TempDir(), Settings: map[string]string{}}
+	require.NoError(t, os.MkdirAll(filepath.Join(i.Config, "secrets"), 0o755))
+	for _, name := range []string{"vpn.sops.env", "apps.sops.env"} {
+		require.NoError(t, os.WriteFile(filepath.Join(i.Config, "secrets", name), nil, 0o644))
+	}
+	require.NoError(t, WriteAll(i, decrypting(map[string]string{"vpn.sops.env": "VPN_SERVICE_PROVIDER=protonvpn\n", "apps.sops.env": "SONARR_API_KEY=sonarr-key\n"}), func() (string, error) { return "gluetun-key", nil }))
+
+	apps, err := Installed(i, "apps.env")
+
+	require.NoError(t, err)
+	assert.Equal(t, "sonarr-key", apps["SONARR_API_KEY"])
+}
+
+func TestInstalledFailsWhenTheSecretsAreNotWritten(t *testing.T) {
+	_, err := Installed(&installation.Installation{State: t.TempDir()}, "apps.env")
+
+	assert.ErrorIs(t, err, os.ErrNotExist)
+}
