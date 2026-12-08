@@ -5,7 +5,9 @@
     "docker:pinDigests",
     "helpers:pinGitHubActionDigests"
   ],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "automerge": false,
   "postUpdateOptions": [
     "gomodTidy",
