@@ -2,7 +2,7 @@ services:
   jellyfin:
     image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls63@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760
   gluetun:
-    image: qmcgaw/gluetun:latest@sha256:6f4361a65e23af59efa7830684f121cecd09e40346dc1de38a05ebf36b7be10e
+    image: qmcgaw/gluetun:latest@sha256:27a9e65748a81c727f20c582155b1e9d0d4257f007ec7ff168c4629524f6886f
   sonarr:
     image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls329@sha256:44b06045a98bc1f237b9ffefc4b28dab64cb29305e4a2a94875ae93b5224e4cc
   radarr:
