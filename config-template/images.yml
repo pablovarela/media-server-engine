@@ -16,7 +16,7 @@ services:
   deluge:
     image: lscr.io/linuxserver/deluge:2.2.0-ls383@sha256:1254a0821a2d8768aba9d1258de381f2633890bf9f44f412eead2744b17a391d
   portainer:
-    image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
+    image: portainer/portainer-ce:2.45.6@sha256:5f54937b7cd8db38d917f529153ad77bdd79752fc6beef9b34b45c6ef305ab9f
   configarr:
     image: ghcr.io/raydak-labs/configarr:1.41.1-alpine3.22@sha256:355e5c7f629875f7ef8d6a4f9e0dc3d8b380c75bb727aa961b9bdd640d843d2e
   seerr:
