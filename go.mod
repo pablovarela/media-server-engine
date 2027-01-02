@@ -6,7 +6,7 @@ require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/huh/v2 v2.0.3
 	filippo.io/age v1.4.0
-	github.com/compose-spec/compose-go/v2 v2.17.0
+	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
 	github.com/docker/cli v29.10.2+incompatible
 	github.com/docker/compose/v5 v5.8.1
